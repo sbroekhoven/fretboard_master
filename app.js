@@ -329,7 +329,7 @@ function finishNote(message, kind, pauseMs) {
   $("reveal").disabled = true;
   setFeedback(message, kind);
   for (const cell of cells()) {
-    if (isTarget(cell) && !cell.querySelector(".good")) setDot(cell, sharpName(round.target.pc));
+    if (isTarget(cell) && !cell.querySelector(".good")) setDot(cell, sharpName(round.target.pc), "answer");
   }
   updateStats();
   const last = round.index >= TESTS[settings.testMode].notes;
