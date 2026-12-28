@@ -239,6 +239,9 @@ button.cell:disabled { cursor: default; }
 .cell.open .dot.root { color: var(--red); box-shadow: inset 0 0 0 3px var(--red); }
 .cell .dot.good { background: var(--emerald); color: #000; }
 .cell .dot.bad { background: var(--red); color: #000; box-shadow: none; }
+/* Notes outside the chosen key: present, but in the background. */
+.cell .dot.outside { width: 27px; height: 27px; background: var(--border); color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.cell.open .dot.outside { background: var(--bg); box-shadow: inset 0 0 0 2px var(--fret); }
 
 .string-name {
   grid-column: var(--col);

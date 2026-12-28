@@ -162,9 +162,12 @@ const setDot = (cell, text, kind = "") => cell.replaceChildren(element("span", `
 function drawExplore() {
   const notes = spellScale(settings.root, settings.scale);
   const byPc = new Map(notes.map((n) => [n.pc, n.name]));
+  // Notes outside the key are named with flats in flat keys, otherwise with sharps.
+  const flatKey = notes.some((n) => n.name.includes("♭"));
   for (const cell of cells()) {
     const pc = Number(cell.dataset.pc);
     if (byPc.has(pc)) setDot(cell, byPc.get(pc), pc === settings.root ? "root" : "");
+    else setDot(cell, NOTE_NAMES[pc].split(" / ").at(flatKey ? -1 : 0), "outside");
   }
 
   $("roots").replaceChildren(

@@ -2,7 +2,7 @@
 
 A web app for learning the notes on a 4-string bass or 6-string guitar, in standard or drop D tuning.
 
-- **Explore a key**: pick a root and major or minor to see its notes on the neck, with the root notes in red.
+- **Explore a key**: pick a root and major or minor to see its notes on the neck, with the root notes in red and the notes outside the key in gray.
 - **Find the note**: get a random note and tap it on the neck. Three test styles: every position, anywhere once, or on a given string. Best times are saved in your browser for each setup.
 
 You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or left-handed. On a phone held upright the neck stands vertically, and the settings and key picker are behind the Options button.
