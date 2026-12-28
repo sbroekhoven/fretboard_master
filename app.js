@@ -92,11 +92,29 @@ const settings = load("fretboard.settings", {
   focusFrets: { from: 0, to: null },
   mutedStrings: {}, // per instrument, the strings left out of the test
   showSkill: false,
+  lang: null, // null follows the browser
 });
 const bests = load("fretboard.bests", {});
 
 const fretCount = () => (settings.frets === "12" ? 12 : INSTRUMENTS[settings.instrument].fullFrets);
 const currentStrings = () => stringsFor(settings.instrument, settings.tuning);
+
+/* ---------- Language ---------- */
+
+const language = () => settings.lang ?? browserLanguage();
+const t = (key, ...args) => {
+  const text = TEXTS[language()][key];
+  return typeof text === "function" ? text(...args) : text;
+};
+// The labels in INSTRUMENTS stay English, because saved progress is keyed by them.
+const stringLabel = (string) => t("stringLabels")[string.label] ?? string.label;
+
+function applyLanguage() {
+  document.documentElement.lang = language();
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", t(el.dataset.tLabel));
+  toggleMenu(document.body.classList.contains("menu-open"));
+}
 
 /* ---------- Drawing the neck ---------- */
 
@@ -142,7 +160,7 @@ function drawNeck() {
       if (testing) {
         cell.type = "button";
         cell.disabled = true;
-        cell.setAttribute("aria-label", `${string.label} string, ${f === 0 ? "open" : "fret " + f}`);
+        cell.setAttribute("aria-label", t("cell", stringLabel(string), f));
       }
       neck.append(cell);
     }
@@ -183,7 +201,7 @@ function drawExplore() {
       return button;
     })
   );
-  $("key-name").textContent = `${notes[0].name} ${settings.scale}`;
+  $("key-name").textContent = t("keyName", notes[0].name, t(settings.scale).toLowerCase());
   $("scale-notes").replaceChildren(
     ...notes.map((n) => {
       const li = document.createElement("li");
@@ -197,9 +215,9 @@ function drawExplore() {
 
 const PENALTY_MS = 2000;
 const TESTS = {
-  every: { notes: 5, rule: "Tap every place the note occurs on the neck." },
-  once: { notes: 10, rule: "Tap the note anywhere on the neck." },
-  string: { notes: 10, rule: "Tap the note on the string you're given." },
+  every: { notes: 5, rule: "ruleEvery" },
+  once: { notes: 10, rule: "ruleOnce" },
+  string: { notes: 10, rule: "ruleString" },
 };
 
 /* Practice focus: limits the test to some frets, some strings, or natural notes. */
@@ -244,20 +262,20 @@ function focusParts() {
   const strings = currentStrings();
   const parts = [];
   if (from > 0 || to < fretCount()) {
-    parts.push({ id: `f${from}to${to}`, label: from === to ? `fret ${from}` : `frets ${from} to ${to}` });
+    parts.push({ id: `f${from}to${to}`, label: t("fretRange", from, to) });
   }
   if (mutedStrings().length) {
     const used = strings.map((_, s) => s).filter((s) => !mutedStrings().includes(s));
-    const names = used.map((s) => strings[s].label).join(", ");
-    parts.push({ id: `s${used.join("")}`, label: `${names} string${used.length > 1 ? "s" : ""}` });
+    const names = used.map((s) => stringLabel(strings[s]));
+    parts.push({ id: `s${used.join("")}`, label: t("stringList", names) });
   }
-  if (settings.focusNotes === "natural") parts.push({ id: "natural", label: "natural notes" });
+  if (settings.focusNotes === "natural") parts.push({ id: "natural", label: t("naturalNotes") });
   return parts;
 }
 
 function drawFocus() {
   const { from, to } = focusRange();
-  const fretOptions = () => Array.from({ length: fretCount() + 1 }, (_, f) => new Option(f === 0 ? "0 (open)" : f, f));
+  const fretOptions = () => Array.from({ length: fretCount() + 1 }, (_, f) => new Option(f === 0 ? t("openFret") : f, f));
   $("focus-from").replaceChildren(...fretOptions());
   $("focus-to").replaceChildren(...fretOptions());
   $("focus-from").value = from;
@@ -267,7 +285,7 @@ function drawFocus() {
   const strings = currentStrings();
   $("focus-strings").replaceChildren(
     ...strings.map((string, s) => {
-      const button = element("button", "", {}, string.label);
+      const button = element("button", "", {}, stringLabel(string));
       const on = !muted.includes(s);
       button.type = "button";
       button.dataset.string = s;
@@ -277,7 +295,7 @@ function drawFocus() {
     })
   );
   const summary = focusParts().map((p) => p.label).join(", ");
-  $("focus-summary").textContent = summary || "whole neck, all notes";
+  $("focus-summary").textContent = summary || t("noFocus");
   $("focus-reset").hidden = !summary;
 }
 
@@ -287,7 +305,7 @@ const bestKey = () =>
   [settings.instrument, settings.tuning, settings.frets, settings.testMode, ...focusParts().map((p) => p.id)].join("-");
 const formatTime = (ms) => {
   const seconds = ms / 1000;
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  if (seconds < 60) return `${seconds.toFixed(1).replace(".", t("decimal"))}s`;
   return `${Math.floor(seconds / 60)}m ${String(Math.floor(seconds % 60)).padStart(2, "0")}s`;
 };
 const elapsed = () => round.time + (round.accepting ? performance.now() - round.noteStart : 0);
@@ -329,7 +347,7 @@ function drawSkill() {
     seen++;
     if (show) setDot(cell, sharpName(Number(cell.dataset.pc)), score < 0.4 ? "weak" : score < 0.7 ? "answer" : "good");
   }
-  $("skill-toggle").textContent = show ? "Hide weak spots" : "Show weak spots";
+  $("skill-toggle").textContent = t(show ? "hideSkill" : "showSkill");
   $("skill-toggle").setAttribute("aria-expanded", show);
   $("skill-info").hidden = !show;
   $("skill-legend").hidden = !seen;
@@ -346,9 +364,9 @@ function drawTestIdle() {
   for (const cell of cells()) setInPlay(cell, inFocus(cell));
   $("start").disabled = !playable;
   $("rules").textContent = playable
-    ? `${test.rule} ${test.notes} notes per round, and each miss adds 2 seconds. ` +
-      (best ? `Your best with this setup: ${formatTime(best)}.` : "No best time with this setup yet.")
-    : "There are no natural notes in this selection. Add frets or strings.";
+    ? `${t(test.rule)} ${t("roundInfo", test.notes)} ` +
+      (best ? t("best", formatTime(best)) : t("noBest"))
+    : t("notPlayable");
 }
 
 function startRound() {
@@ -395,8 +413,8 @@ function nextNote() {
   }
 
   $("target").textContent = NOTE_NAMES[pc];
-  if (s !== null) $("target").append(element("span", "", {}, `on the ${strings[s].label} string`));
-  setFeedback(settings.testMode === "every" ? `${round.remaining} to find` : "");
+  if (s !== null) $("target").append(element("span", "", {}, t("onString", stringLabel(strings[s]))));
+  setFeedback(settings.testMode === "every" ? t("toFind", round.remaining) : "");
   $("reveal").disabled = false;
   round.accepting = true;
   round.noteStart = performance.now();
@@ -435,7 +453,7 @@ function tapCell(cell) {
   if (!isTarget(cell)) {
     miss();
     setDot(cell, name, "bad");
-    setFeedback(`That's ${NOTE_NAMES[cell.dataset.pc]}. Plus 2 seconds.`, "bad");
+    setFeedback(t("wrong", NOTE_NAMES[cell.dataset.pc]), "bad");
     setTimeout(() => cell.querySelector(".bad")?.remove(), 1000);
   } else {
     const now = performance.now();
@@ -447,9 +465,9 @@ function tapCell(cell) {
     round.remaining--;
     setDot(cell, name, "good");
     if (settings.testMode === "every" && round.remaining > 0) {
-      setFeedback(`${round.remaining} to find`, "good");
+      setFeedback(t("toFind", round.remaining), "good");
     } else {
-      finishNote("Got it", "good", 900);
+      finishNote(t("gotIt"), "good", 900);
     }
   }
   updateStats();
@@ -462,7 +480,7 @@ function reveal() {
     if (isTarget(cell) && !cell.querySelector(".good")) recordSkill(cell, 0);
   }
   save("fretboard.skill", skill);
-  finishNote("Here it is. Plus 2 seconds.", "bad", 2500);
+  finishNote(t("hereItIs"), "bad", 2500);
 }
 
 // Stop the clock, show the right positions for a moment, then move on.
@@ -494,12 +512,12 @@ function finishRound() {
   endRound();
   const accuracy = Math.round((100 * hits) / (hits + misses));
   $("result").replaceChildren(
-    element("strong", "", {}, `${formatTime(time)}${isBest ? ", a new best" : ""}`),
-    `${accuracy}% accuracy, longest streak ${longest}`
+    element("strong", "", {}, `${formatTime(time)}${isBest ? `, ${t("newBest")}` : ""}`),
+    t("summary", accuracy, longest)
   );
   drawNeck();
   drawTestIdle();
-  $("start").textContent = "Play again";
+  $("start").textContent = t("again");
   $("start").focus({ preventScroll: true });
 }
 
@@ -507,8 +525,10 @@ function finishRound() {
 
 function render() {
   for (const group of document.querySelectorAll("[data-setting]")) {
+    const name = group.dataset.setting;
+    const current = name === "lang" ? language() : settings[name];
     for (const button of group.children) {
-      button.setAttribute("aria-pressed", button.dataset.value === settings[group.dataset.setting]);
+      button.setAttribute("aria-pressed", button.dataset.value === current);
     }
   }
   const testing = settings.view === "test";
@@ -523,8 +543,9 @@ function change(name, value) {
   if (settings[name] === value) return;
   endRound(); // a round only makes sense with the settings it started with
   $("result").replaceChildren();
-  $("start").textContent = "Start round";
   settings[name] = value;
+  if (name === "lang") applyLanguage();
+  $("start").textContent = t("start");
   save("fretboard.settings", settings);
   render();
 }
@@ -547,7 +568,7 @@ neck.addEventListener("click", (event) => {
 function toggleMenu(open) {
   document.body.classList.toggle("menu-open", open);
   $("menu").setAttribute("aria-expanded", open);
-  $("menu").textContent = open ? "Done" : "Options";
+  $("menu").textContent = t(open ? "done" : "options");
 }
 $("menu").addEventListener("click", () => toggleMenu(!document.body.classList.contains("menu-open")));
 $("focus-from").addEventListener("change", (event) => {
@@ -574,7 +595,7 @@ $("skill-toggle").addEventListener("click", () => {
   drawSkill();
 });
 $("skill-clear").addEventListener("click", () => {
-  if (!confirm(`Clear your progress on ${settings.instrument}? This cannot be undone.`)) return;
+  if (!confirm(t("confirmClear", t(settings.instrument).toLowerCase()))) return;
   for (const key of Object.keys(skill)) if (key.startsWith(settings.instrument + "-")) delete skill[key];
   save("fretboard.skill", skill);
   drawSkill();
@@ -592,4 +613,5 @@ $("stop").addEventListener("click", () => {
   render();
 });
 
+applyLanguage();
 render();

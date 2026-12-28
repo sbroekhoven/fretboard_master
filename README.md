@@ -11,6 +11,8 @@ The test remembers how quickly you find each position and asks your weak spots m
 
 You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or left-handed. On a phone held upright the neck stands vertically, and the settings and key picker are behind the Options button.
 
+The app is in English and Dutch. It follows the language of the browser until you pick one yourself. All texts are in `lang.js`.
+
 ## Running it
 
 Open `index.html` in a browser. There is nothing to install or build.

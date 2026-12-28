@@ -16,39 +16,43 @@
     <div class="top">
       <h1>Fret<span>board</span> Master</h1>
       <button type="button" id="menu" class="menu" aria-expanded="false">Options</button>
-      <div class="seg seg-main" role="group" aria-label="Mode" data-setting="view">
-        <button type="button" data-value="explore">Explore a key</button>
-        <button type="button" data-value="test">Find the note</button>
+      <div class="seg seg-main" role="group" aria-label="Mode" data-t-label="mode" data-setting="view">
+        <button type="button" data-value="explore" data-t="explore">Explore a key</button>
+        <button type="button" data-value="test" data-t="find">Find the note</button>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="settings" aria-label="Instrument settings">
-      <div class="seg" role="group" aria-label="Instrument" data-setting="instrument">
-        <button type="button" data-value="bass">Bass</button>
-        <button type="button" data-value="guitar">Guitar</button>
+    <section class="settings" aria-label="Instrument settings" data-t-label="settings">
+      <div class="seg" role="group" aria-label="Instrument" data-t-label="instrument" data-setting="instrument">
+        <button type="button" data-value="bass" data-t="bass">Bass</button>
+        <button type="button" data-value="guitar" data-t="guitar">Guitar</button>
       </div>
-      <div class="seg" role="group" aria-label="Tuning" data-setting="tuning">
-        <button type="button" data-value="standard">Standard</button>
-        <button type="button" data-value="dropD">Drop D</button>
+      <div class="seg" role="group" aria-label="Tuning" data-t-label="tuning" data-setting="tuning">
+        <button type="button" data-value="standard" data-t="standard">Standard</button>
+        <button type="button" data-value="dropD" data-t="dropD">Drop D</button>
       </div>
-      <div class="seg" role="group" aria-label="Frets" data-setting="frets">
-        <button type="button" data-value="12">12 frets</button>
-        <button type="button" data-value="full">Full neck</button>
+      <div class="seg" role="group" aria-label="Frets" data-t-label="frets" data-setting="frets">
+        <button type="button" data-value="12" data-t="frets12">12 frets</button>
+        <button type="button" data-value="full" data-t="fullNeck">Full neck</button>
       </div>
-      <div class="seg" role="group" aria-label="Handedness" data-setting="hand">
-        <button type="button" data-value="right">Right-hand</button>
-        <button type="button" data-value="left">Left-hand</button>
+      <div class="seg" role="group" aria-label="Handedness" data-t-label="hand" data-setting="hand">
+        <button type="button" data-value="right" data-t="right">Right-hand</button>
+        <button type="button" data-value="left" data-t="left">Left-hand</button>
+      </div>
+      <div class="seg" role="group" aria-label="Language" data-t-label="language" data-setting="lang">
+        <button type="button" data-value="en" lang="en">English</button>
+        <button type="button" data-value="nl" lang="nl">Nederlands</button>
       </div>
     </section>
 
-    <section id="explore" class="panel" aria-label="Key">
+    <section id="explore" class="panel" aria-label="Key" data-t-label="key">
       <div class="key-row">
-        <div id="roots" class="roots" role="group" aria-label="Root note"></div>
-        <div class="seg" role="group" aria-label="Scale" data-setting="scale">
-          <button type="button" data-value="major">Major</button>
-          <button type="button" data-value="minor">Minor</button>
+        <div id="roots" class="roots" role="group" aria-label="Root note" data-t-label="root"></div>
+        <div class="seg" role="group" aria-label="Scale" data-t-label="scale" data-setting="scale">
+          <button type="button" data-value="major" data-t="major">Major</button>
+          <button type="button" data-value="minor" data-t="minor">Minor</button>
         </div>
       </div>
       <div class="scale-line">
@@ -57,53 +61,53 @@
       </div>
     </section>
 
-    <section id="test" class="panel" aria-label="Test" hidden>
+    <section id="test" class="panel" aria-label="Test" data-t-label="test" hidden>
       <div id="test-idle">
-        <div class="seg" role="group" aria-label="Test style" data-setting="testMode">
-          <button type="button" data-value="every">Every position</button>
-          <button type="button" data-value="once">Find it once</button>
-          <button type="button" data-value="string">On one string</button>
+        <div class="seg" role="group" aria-label="Test style" data-t-label="testStyle" data-setting="testMode">
+          <button type="button" data-value="every" data-t="every">Every position</button>
+          <button type="button" data-value="once" data-t="once">Find it once</button>
+          <button type="button" data-value="string" data-t="string">On one string</button>
         </div>
         <details class="focus">
-          <summary id="focus-toggle"><strong>Practice focus</strong> <span id="focus-summary"></span></summary>
+          <summary id="focus-toggle"><strong data-t="focus">Practice focus</strong> <span id="focus-summary"></span></summary>
           <div class="focus-body">
             <div class="focus-row">
-              <span class="focus-label">Notes</span>
-              <div class="seg" role="group" aria-label="Notes in the test" data-setting="focusNotes">
-                <button type="button" data-value="all">All notes</button>
-                <button type="button" data-value="natural">Natural only</button>
+              <span class="focus-label" data-t="notes">Notes</span>
+              <div class="seg" role="group" aria-label="Notes in the test" data-t-label="notesInTest" data-setting="focusNotes">
+                <button type="button" data-value="all" data-t="allNotes">All notes</button>
+                <button type="button" data-value="natural" data-t="naturalOnly">Natural only</button>
               </div>
             </div>
             <div class="focus-row">
-              <span class="focus-label">Frets</span>
+              <span class="focus-label" data-t="frets">Frets</span>
               <div class="fret-range">
-                <select id="focus-from" aria-label="From fret"></select>
-                <span>to</span>
-                <select id="focus-to" aria-label="To fret"></select>
+                <select id="focus-from" aria-label="From fret" data-t-label="fromFret"></select>
+                <span data-t="to">to</span>
+                <select id="focus-to" aria-label="To fret" data-t-label="toFret"></select>
               </div>
             </div>
             <div class="focus-row">
-              <span class="focus-label">Strings</span>
-              <div id="focus-strings" class="chips" role="group" aria-label="Strings in the test"></div>
+              <span class="focus-label" data-t="strings">Strings</span>
+              <div id="focus-strings" class="chips" role="group" aria-label="Strings in the test" data-t-label="stringsInTest"></div>
             </div>
-            <button type="button" id="focus-reset" class="link">Reset to the whole neck</button>
+            <button type="button" id="focus-reset" data-t="focusReset" class="link">Reset to the whole neck</button>
           </div>
         </details>
         <div id="result" class="result" role="status"></div>
         <div class="start-row">
-          <button type="button" id="start" class="primary">Start round</button>
+          <button type="button" id="start" data-t="start" class="primary">Start round</button>
           <p id="rules"></p>
         </div>
         <div class="skill">
           <button type="button" id="skill-toggle" class="link" aria-expanded="false">Show weak spots</button>
           <div id="skill-info" hidden>
-            <p id="skill-empty">Nothing here yet. Play a round, and the notes you know and the ones you miss show up on the neck.</p>
+            <p id="skill-empty" data-t="skillEmpty">Nothing here yet. Play a round, and the notes you know and the ones you miss show up on the neck.</p>
             <ul id="skill-legend" class="legend">
-              <li><i class="weak"></i>Weak</li>
-              <li><i class="mid"></i>Getting there</li>
-              <li><i class="solid"></i>Solid</li>
+              <li><i class="weak"></i><span data-t="weak">Weak</span></li>
+              <li><i class="mid"></i><span data-t="gettingThere">Getting there</span></li>
+              <li><i class="solid"></i><span data-t="solid">Solid</span></li>
             </ul>
-            <button type="button" id="skill-clear" class="link">Clear progress</button>
+            <button type="button" id="skill-clear" data-t="clear" class="link">Clear progress</button>
           </div>
         </div>
       </div>
@@ -114,14 +118,14 @@
           <p id="feedback" class="feedback" role="status"></p>
         </div>
         <dl class="stats">
-          <div><dt>Note</dt><dd id="st-note"></dd></div>
-          <div><dt>Time</dt><dd id="st-time"></dd></div>
-          <div><dt>Misses</dt><dd id="st-miss"></dd></div>
-          <div class="stat-streak"><dt>Streak</dt><dd id="st-streak"></dd></div>
+          <div><dt data-t="note">Note</dt><dd id="st-note"></dd></div>
+          <div><dt data-t="time">Time</dt><dd id="st-time"></dd></div>
+          <div><dt data-t="misses">Misses</dt><dd id="st-miss"></dd></div>
+          <div class="stat-streak"><dt data-t="streak">Streak</dt><dd id="st-streak"></dd></div>
         </dl>
         <div class="live-actions">
-          <button type="button" id="reveal">Show me</button>
-          <button type="button" id="stop">Stop</button>
+          <button type="button" id="reveal" data-t="reveal">Show me</button>
+          <button type="button" id="stop" data-t="stop">Stop</button>
         </div>
       </div>
     </section>
@@ -133,9 +137,10 @@
 
   <footer class="foot">
     <a href="https://sebassline.com">sebassline.com</a>
-    <a href="https://github.com/sbroekhoven/fretboard_master" target="_blank" rel="noopener">Source on GitHub</a>
+    <a href="https://github.com/sbroekhoven/fretboard_master" target="_blank" rel="noopener" data-t="source">Source on GitHub</a>
   </footer>
 
+  <script src="lang.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
