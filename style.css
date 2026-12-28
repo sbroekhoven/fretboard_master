@@ -126,6 +126,11 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .stats dd { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.6ch; }
 .live-actions { display: flex; gap: 8px; }
 
+.foot { padding: 4px 20px 16px; text-align: center; font-size: 0.85rem; }
+.foot a { display: inline-block; padding: 8px; color: var(--ink-soft); }
+.foot a:hover { color: var(--ink); }
+.foot a:focus-visible { outline: 3px solid var(--ink); }
+
 /* Neck: horizontal by default. --s is the string (0 = lowest), --f the fret. */
 .neck-scroll { overflow-x: auto; border-radius: 10px; }
 .neck {
@@ -239,7 +244,7 @@ button.cell:disabled { cursor: default; }
   .scale-notes { gap: 4px 12px; }
 
   /* During a round, give the screen to the prompt and the neck. */
-  .playing .top, .playing .settings, .playing .stat-streak { display: none; }
+  .playing .foot, .playing .top, .playing .settings, .playing .stat-streak { display: none; }
   .playing #test { position: sticky; top: 0; z-index: 10; box-shadow: 0 4px 0 var(--surf); }
   #test-live { gap: 6px 12px; }
   .prompt { flex-basis: 100%; }
@@ -271,7 +276,7 @@ button.cell:disabled { cursor: default; }
 
 /* Phone held sideways: during a round, fit the prompt and the neck on one screen. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .playing .top, .playing .settings { display: none; }
+  .playing .foot, .playing .top, .playing .settings { display: none; }
   .playing main { padding-block: 8px; gap: 8px; }
   .playing .panel { padding: 8px 14px; }
   .playing #test-live { gap: 8px 18px; }

@@ -11,4 +11,4 @@ You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or lef
 
 Open `index.html` in a browser. There is nothing to install or build.
 
-To use it on a phone, put `index.html`, `style.css` and `app.js` on any static web host, such as GitHub Pages.
+The site is hosted with GitHub Pages at [fredboard.sebassline.com](https://fredboard.sebassline.com). Every push to `main` updates it. The `CNAME` file sets the domain.
