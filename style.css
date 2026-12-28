@@ -105,7 +105,7 @@ button {
 
 @media (hover: hover) {
   .seg button:hover, .live-actions button:not(:disabled):hover, .menu:hover { color: var(--red); }
-  .live-actions button:not(:disabled):hover, .menu:hover, .roots button:hover { border-color: var(--red); }
+  .live-actions button:not(:disabled):hover, .menu:hover, .roots button:hover, .answers button:hover { border-color: var(--red); }
   .primary:not(:disabled):hover { background: var(--red); border-color: var(--red); }
 }
 
@@ -200,6 +200,25 @@ button {
 .feedback.good { color: var(--emerald); }
 .feedback.bad { color: var(--red); }
 .stats { display: flex; gap: 22px; }
+
+.answers { order: 1; flex: 1 1 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.answers.naturals { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.answers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font: 700 1rem/1.2 var(--heading);
+  font-feature-settings: normal;
+}
+.answers button.good { background: var(--emerald); border-color: var(--emerald); color: #000; }
+.answers button.bad { background: var(--red); border-color: var(--red); color: #000; }
+.answers button.answer { border-color: var(--emerald); color: var(--emerald); }
 .stats dt { font-size: 0.85rem; color: var(--muted); }
 .stats dd { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.6ch; }
 .live-actions { display: flex; gap: 8px; }
@@ -283,6 +302,8 @@ button.cell:disabled { cursor: default; }
 .cell .dot.good { background: var(--emerald); color: #000; }
 .cell .dot.bad { background: var(--red); color: #000; box-shadow: none; }
 .cell .dot.weak { background: var(--red); color: #000; box-shadow: none; width: 35px; height: 35px; font-size: 1rem; }
+/* The position to name. */
+.cell .dot.ask { background: var(--nut); color: #000; box-shadow: none; width: 35px; height: 35px; font-size: 1.1rem; }
 /* Notes outside the chosen key: present, but in the background. */
 .cell .dot.outside { width: 27px; height: 27px; background: var(--border); color: var(--muted); font-size: 0.8rem; font-weight: 500; }
 .cell.open .dot.outside { background: var(--bg); box-shadow: inset 0 0 0 2px var(--fret); }
@@ -333,6 +354,8 @@ button.cell:disabled { cursor: default; }
   .panel { padding: 12px; }
   .roots { grid-template-columns: repeat(6, minmax(0, 1fr)); flex-basis: 100%; }
   .key-row .seg, #test-idle > .seg { width: 100%; }
+  #test-idle > .seg { display: grid; grid-template-columns: 1fr 1fr; }
+  .answers:not(.naturals) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scale-notes { gap: 4px 12px; }
 
   /* During a round, give the screen to the prompt and the neck. */
@@ -341,6 +364,8 @@ button.cell:disabled { cursor: default; }
   #test-live { gap: 6px 12px; }
   .prompt { flex-basis: 100%; }
   .target { font-size: 2.1rem; }
+  .naming .target { font-size: 1.5rem; }
+  .naming .target span { display: block; margin: 0; font-size: 1rem; } /* always two lines, so the buttons stay put */
   .stats { flex: 1; gap: 12px; }
   .stats dt { font-size: 0.8rem; }
   .stats dd { font-size: 1rem; }
@@ -376,6 +401,14 @@ button.cell:disabled { cursor: default; }
   .playing .target { font-size: 1.8rem; }
   .playing .stats { gap: 14px; }
   .playing .live-actions button { min-height: 44px; padding: 0 14px; }
+
+  /* Naming needs room for the answers, and the neck is not tapped, so its strings can sit closer. */
+  .playing .naming .prompt { flex-basis: 270px; }
+  .playing .naming .target { font-size: 1.3rem; white-space: nowrap; }
+  .playing .naming .target span { font-size: 1rem; }
+  .playing .naming .stat-streak { display: none; }
+  .playing .naming .answers button { min-height: 40px; line-height: 1.1; }
+  .playing .naming ~ .neck-scroll .neck { grid-template-rows: repeat(var(--strings), 30px) 24px; }
 }
 
 /* Phones, either way up: instrument settings and the key picker sit behind the Options button. */

@@ -218,7 +218,10 @@ const TESTS = {
   every: { notes: 5, rule: "ruleEvery" },
   once: { notes: 10, rule: "ruleOnce" },
   string: { notes: 10, rule: "ruleString" },
+  name: { notes: 10, rule: "ruleName" }, // the reverse: a position is given, its name is the answer
 };
+
+const naming = () => settings.testMode === "name";
 
 /* Practice focus: limits the test to some frets, some strings, or natural notes. */
 
@@ -239,20 +242,22 @@ function inFocus(cell) {
   return fret >= from && fret <= to && !mutedStrings().includes(Number(cell.dataset.s));
 }
 
-// Every note the test may ask for, given the focus. s is only set when a string is part of the question.
+// Every note the test may ask for, given the focus. s and f are only set when
+// the string and the fret are part of the question.
 function possibleTargets() {
   const found = new Map();
   for (const cell of cells()) {
     const pc = Number(cell.dataset.pc);
     if (!inFocus(cell) || (settings.focusNotes === "natural" && !isNatural(pc))) continue;
-    const s = settings.testMode === "string" ? Number(cell.dataset.s) : null;
-    found.set(`${s}-${pc}`, { pc, s });
+    const s = naming() || settings.testMode === "string" ? Number(cell.dataset.s) : null;
+    const f = naming() ? Number(cell.dataset.f) : null;
+    found.set(`${s}-${f}-${pc}`, { pc, s, f });
   }
   return [...found.values()];
 }
 
 function setInPlay(cell, inPlay) {
-  cell.disabled = !inPlay || !round;
+  cell.disabled = !inPlay || !round || naming();
   cell.classList.toggle("off", !inPlay);
 }
 
@@ -374,6 +379,7 @@ function startRound() {
   round = { index: 0, time: 0, misses: 0, hits: 0, streak: 0, longest: 0, target: null, accepting: false };
   $("result").replaceChildren();
   showTestState();
+  drawAnswers();
   round.ticker = setInterval(updateStats, 100);
   nextNote();
 }
@@ -393,28 +399,59 @@ function showTestState() {
   window.scrollTo(0, 0);
 }
 
+// The buttons to answer with when naming notes.
+function drawAnswers() {
+  $("answers").hidden = !naming();
+  $("test").classList.toggle("naming", naming());
+  const pcs = NOTE_NAMES.map((_, pc) => pc).filter((pc) => settings.focusNotes === "all" || isNatural(pc));
+  $("answers").classList.toggle("naturals", pcs.length === 7);
+  $("answers").replaceChildren(
+    ...pcs.map((pc) => {
+      const button = element("button", "");
+      button.type = "button";
+      button.dataset.answer = pc;
+      button.setAttribute("aria-label", NOTE_NAMES[pc]);
+      button.append(...NOTE_NAMES[pc].split(" / ").map((name) => element("span", "", {}, name)));
+      return button;
+    })
+  );
+}
+
+// Light up the position to name, and scroll it into view below the prompt that sticks to the top on phones.
+function askPosition(cell) {
+  for (const button of $("answers").children) button.className = "";
+  setDot(cell, "?", "ask");
+  const sticky = getComputedStyle($("test")).position === "sticky";
+  cell.style.scrollMargin = `${sticky ? $("test").offsetHeight + 60 : 8}px 60px 60px`;
+  cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 function nextNote() {
   const strings = currentStrings();
   const previous = round.target;
   const options = possibleTargets();
   const fresh = options.filter((o) => !previous || o.pc !== previous.pc);
   const pool = fresh.length ? fresh : options; // a tiny focus may hold only one note
-  const { pc, s } = pickTarget(pool);
+  const { pc, s, f } = pickTarget(pool);
 
-  round.target = { pc, s };
+  round.target = { pc, s, f };
   round.index++;
   round.missedThisNote = false;
   round.missedSinceHit = false;
   round.remaining = 0;
   for (const cell of cells()) {
     cell.replaceChildren();
-    setInPlay(cell, inFocus(cell) && (s === null || Number(cell.dataset.s) === s));
+    setInPlay(cell, inFocus(cell) && (naming() || s === null || Number(cell.dataset.s) === s));
     if (isTarget(cell)) round.remaining++;
   }
 
-  $("target").textContent = NOTE_NAMES[pc];
-  if (s !== null) $("target").append(element("span", "", {}, t("onString", stringLabel(strings[s]))));
+  $("target").textContent = naming() ? t("whichNote") : NOTE_NAMES[pc];
+  if (s !== null) {
+    const string = stringLabel(strings[s]);
+    $("target").append(element("span", "", {}, naming() ? t("cell", string, f) : t("onString", string)));
+  }
   setFeedback(settings.testMode === "every" ? t("toFind", round.remaining) : "");
+  if (naming()) askPosition(cells().find(isTarget));
   $("reveal").disabled = false;
   round.accepting = true;
   round.noteStart = performance.now();
@@ -422,8 +459,11 @@ function nextNote() {
   updateStats();
 }
 
-const matches = (cell, { pc, s }) =>
-  inFocus(cell) && Number(cell.dataset.pc) === pc && (s === null || Number(cell.dataset.s) === s);
+const matches = (cell, { pc, s, f }) =>
+  inFocus(cell) &&
+  Number(cell.dataset.pc) === pc &&
+  (s === null || Number(cell.dataset.s) === s) &&
+  (f === null || Number(cell.dataset.f) === f);
 const isTarget = (cell) => matches(cell, round.target);
 
 function setFeedback(text, kind = "") {
@@ -446,24 +486,41 @@ function miss() {
   round.time += PENALTY_MS;
 }
 
+function hit(cell) {
+  const now = performance.now();
+  recordSkill(cell, round.missedSinceHit ? 0 : speedScore(now - round.lastHit));
+  save("fretboard.skill", skill);
+  round.lastHit = now;
+  round.missedSinceHit = false;
+  round.hits++;
+  round.remaining--;
+  setDot(cell, sharpName(Number(cell.dataset.pc)), "good");
+}
+
+function answer(button) {
+  if (!round || !round.accepting || button.classList.contains("bad")) return;
+  const pc = Number(button.dataset.answer);
+  if (pc === round.target.pc) {
+    hit(cells().find(isTarget));
+    finishNote(t("gotIt"), "good", 900);
+  } else {
+    miss();
+    button.className = "bad";
+    setFeedback(t("notIt", NOTE_NAMES[pc]), "bad");
+  }
+  updateStats();
+}
+
 function tapCell(cell) {
   if (!round || !round.accepting || cell.querySelector(".dot")) return;
-  const name = sharpName(Number(cell.dataset.pc));
 
   if (!isTarget(cell)) {
     miss();
-    setDot(cell, name, "bad");
+    setDot(cell, sharpName(Number(cell.dataset.pc)), "bad");
     setFeedback(t("wrong", NOTE_NAMES[cell.dataset.pc]), "bad");
     setTimeout(() => cell.querySelector(".bad")?.remove(), 1000);
   } else {
-    const now = performance.now();
-    recordSkill(cell, round.missedSinceHit ? 0 : speedScore(now - round.lastHit));
-    save("fretboard.skill", skill);
-    round.lastHit = now;
-    round.missedSinceHit = false;
-    round.hits++;
-    round.remaining--;
-    setDot(cell, name, "good");
+    hit(cell);
     if (settings.testMode === "every" && round.remaining > 0) {
       setFeedback(t("toFind", round.remaining), "good");
     } else {
@@ -496,6 +553,7 @@ function finishNote(message, kind, pauseMs) {
   for (const cell of cells()) {
     if (isTarget(cell) && !cell.querySelector(".good")) setDot(cell, sharpName(round.target.pc), "answer");
   }
+  $("answers").querySelector(`[data-answer="${round.target.pc}"]`)?.classList.add(kind === "good" ? "good" : "answer");
   updateStats();
   const last = round.index >= TESTS[settings.testMode].notes;
   round.pause = setTimeout(last ? finishRound : nextNote, pauseMs);
@@ -563,6 +621,10 @@ $("roots").addEventListener("click", (event) => {
 neck.addEventListener("click", (event) => {
   const cell = event.target.closest("button.cell");
   if (cell) tapCell(cell);
+});
+$("answers").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-answer]");
+  if (button) answer(button);
 });
 // The Options button only shows on phones; elsewhere the settings are always visible.
 function toggleMenu(open) {

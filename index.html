@@ -67,6 +67,7 @@
           <button type="button" data-value="every" data-t="every">Every position</button>
           <button type="button" data-value="once" data-t="once">Find it once</button>
           <button type="button" data-value="string" data-t="string">On one string</button>
+          <button type="button" data-value="name" data-t="name">Name the note</button>
         </div>
         <details class="focus">
           <summary id="focus-toggle"><strong data-t="focus">Practice focus</strong> <span id="focus-summary"></span></summary>
@@ -117,6 +118,7 @@
           <div id="target" class="target" aria-live="assertive"></div>
           <p id="feedback" class="feedback" role="status"></p>
         </div>
+        <div id="answers" class="answers" role="group" aria-label="Your answer" data-t-label="yourAnswer" hidden></div>
         <dl class="stats">
           <div><dt data-t="note">Note</dt><dd id="st-note"></dd></div>
           <div><dt data-t="time">Time</dt><dd id="st-time"></dd></div>
