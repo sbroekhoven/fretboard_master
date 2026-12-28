@@ -94,6 +94,18 @@
           <button type="button" id="start" class="primary">Start round</button>
           <p id="rules"></p>
         </div>
+        <div class="skill">
+          <button type="button" id="skill-toggle" class="link" aria-expanded="false">Show weak spots</button>
+          <div id="skill-info" hidden>
+            <p id="skill-empty">Nothing here yet. Play a round, and the notes you know and the ones you miss show up on the neck.</p>
+            <ul id="skill-legend" class="legend">
+              <li><i class="weak"></i>Weak</li>
+              <li><i class="mid"></i>Getting there</li>
+              <li><i class="solid"></i>Solid</li>
+            </ul>
+            <button type="button" id="skill-clear" class="link">Clear progress</button>
+          </div>
+        </div>
       </div>
 
       <div id="test-live" hidden>

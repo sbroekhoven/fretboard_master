@@ -91,6 +91,7 @@ const settings = load("fretboard.settings", {
   focusNotes: "all",
   focusFrets: { from: 0, to: null },
   mutedStrings: {}, // per instrument, the strings left out of the test
+  showSkill: false,
 });
 const bests = load("fretboard.bests", {});
 
@@ -291,11 +292,57 @@ const formatTime = (ms) => {
 };
 const elapsed = () => round.time + (round.accepting ? performance.now() - round.noteStart : 0);
 
+/* Weak spots: how well each position is known, from 0 (missed) to 1 (found quickly). */
+
+const FAST_MS = 3000; // found within this: fully known
+const SLOW_MS = 10000; // took this long: as good as missed
+const skill = load("fretboard.skill", {});
+
+// Keyed by string label, so changing the low string to D doesn't mix its notes up with those of E.
+const skillKey = (cell) =>
+  [settings.instrument, currentStrings()[cell.dataset.s].label, cell.dataset.f].join("-");
+
+function recordSkill(cell, score) {
+  const key = skillKey(cell);
+  // Recent answers count most, so a weak spot fades after a few quick finds.
+  skill[key] = key in skill ? skill[key] * 0.6 + score * 0.4 : score;
+}
+const speedScore = (ms) => Math.min(1, Math.max(0, (SLOW_MS - ms) / (SLOW_MS - FAST_MS)));
+
+// Pick a question at random, where a weak one is up to five times as likely as a well-known one.
+function pickTarget(options) {
+  const weights = options.map((o) => {
+    const scores = cells().filter((c) => matches(c, o)).map((c) => skill[skillKey(c)] ?? 0.5);
+    return 5 - 4 * (scores.reduce((a, b) => a + b, 0) / scores.length);
+  });
+  let left = Math.random() * weights.reduce((a, b) => a + b, 0);
+  return options.find((_, i) => (left -= weights[i]) < 0) ?? options.at(-1);
+}
+
+function drawSkill() {
+  const show = settings.showSkill;
+  let seen = 0;
+  for (const cell of cells()) {
+    const score = skill[skillKey(cell)];
+    cell.replaceChildren();
+    if (score === undefined) continue;
+    seen++;
+    if (show) setDot(cell, sharpName(Number(cell.dataset.pc)), score < 0.4 ? "weak" : score < 0.7 ? "answer" : "good");
+  }
+  $("skill-toggle").textContent = show ? "Hide weak spots" : "Show weak spots";
+  $("skill-toggle").setAttribute("aria-expanded", show);
+  $("skill-info").hidden = !show;
+  $("skill-legend").hidden = !seen;
+  $("skill-clear").hidden = !seen;
+  $("skill-empty").hidden = !!seen;
+}
+
 function drawTestIdle() {
   const test = TESTS[settings.testMode];
   const best = bests[bestKey()];
   const playable = possibleTargets().length > 0;
   drawFocus();
+  drawSkill();
   for (const cell of cells()) setInPlay(cell, inFocus(cell));
   $("start").disabled = !playable;
   $("rules").textContent = playable
@@ -334,11 +381,12 @@ function nextNote() {
   const options = possibleTargets();
   const fresh = options.filter((o) => !previous || o.pc !== previous.pc);
   const pool = fresh.length ? fresh : options; // a tiny focus may hold only one note
-  const { pc, s } = pool[Math.floor(Math.random() * pool.length)];
+  const { pc, s } = pickTarget(pool);
 
   round.target = { pc, s };
   round.index++;
   round.missedThisNote = false;
+  round.missedSinceHit = false;
   round.remaining = 0;
   for (const cell of cells()) {
     cell.replaceChildren();
@@ -352,13 +400,13 @@ function nextNote() {
   $("reveal").disabled = false;
   round.accepting = true;
   round.noteStart = performance.now();
+  round.lastHit = round.noteStart;
   updateStats();
 }
 
-const isTarget = (cell) =>
-  inFocus(cell) &&
-  Number(cell.dataset.pc) === round.target.pc &&
-  (round.target.s === null || Number(cell.dataset.s) === round.target.s);
+const matches = (cell, { pc, s }) =>
+  inFocus(cell) && Number(cell.dataset.pc) === pc && (s === null || Number(cell.dataset.s) === s);
+const isTarget = (cell) => matches(cell, round.target);
 
 function setFeedback(text, kind = "") {
   $("feedback").textContent = text;
@@ -376,6 +424,7 @@ function miss() {
   round.misses++;
   round.streak = 0;
   round.missedThisNote = true;
+  round.missedSinceHit = true;
   round.time += PENALTY_MS;
 }
 
@@ -389,6 +438,11 @@ function tapCell(cell) {
     setFeedback(`That's ${NOTE_NAMES[cell.dataset.pc]}. Plus 2 seconds.`, "bad");
     setTimeout(() => cell.querySelector(".bad")?.remove(), 1000);
   } else {
+    const now = performance.now();
+    recordSkill(cell, round.missedSinceHit ? 0 : speedScore(now - round.lastHit));
+    save("fretboard.skill", skill);
+    round.lastHit = now;
+    round.missedSinceHit = false;
     round.hits++;
     round.remaining--;
     setDot(cell, name, "good");
@@ -404,6 +458,10 @@ function tapCell(cell) {
 function reveal() {
   if (!round || !round.accepting) return;
   miss();
+  for (const cell of cells()) {
+    if (isTarget(cell) && !cell.querySelector(".good")) recordSkill(cell, 0);
+  }
+  save("fretboard.skill", skill);
   finishNote("Here it is. Plus 2 seconds.", "bad", 2500);
 }
 
@@ -509,6 +567,17 @@ $("focus-strings").addEventListener("click", (event) => {
   const next = muted.includes(s) ? muted.filter((m) => m !== s) : [...muted, s];
   change("mutedStrings", { ...settings.mutedStrings, [settings.instrument]: next });
   $("focus-strings").children[s].focus({ preventScroll: true });
+});
+$("skill-toggle").addEventListener("click", () => {
+  settings.showSkill = !settings.showSkill;
+  save("fretboard.settings", settings);
+  drawSkill();
+});
+$("skill-clear").addEventListener("click", () => {
+  if (!confirm(`Clear your progress on ${settings.instrument}? This cannot be undone.`)) return;
+  for (const key of Object.keys(skill)) if (key.startsWith(settings.instrument + "-")) delete skill[key];
+  save("fretboard.skill", skill);
+  drawSkill();
 });
 $("focus-reset").addEventListener("click", () => {
   settings.focusNotes = "all";

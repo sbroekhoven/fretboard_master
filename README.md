@@ -7,6 +7,8 @@ A web app for learning the notes on a 4-string bass or 6-string guitar, in stand
 
 A practice focus limits the test to a range of frets, some of the strings, or natural notes only.
 
+The test remembers how quickly you find each position and asks your weak spots more often. "Show weak spots" puts them on the neck.
+
 You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or left-handed. On a phone held upright the neck stands vertically, and the settings and key picker are behind the Options button.
 
 ## Running it
