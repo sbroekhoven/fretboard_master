@@ -88,6 +88,9 @@ const settings = load("fretboard.settings", {
   root: 0,
   scale: "major",
   testMode: "every",
+  focusNotes: "all",
+  focusFrets: { from: 0, to: null },
+  mutedStrings: {}, // per instrument, the strings left out of the test
 });
 const bests = load("fretboard.bests", {});
 
@@ -198,9 +201,89 @@ const TESTS = {
   string: { notes: 10, rule: "Tap the note on the string you're given." },
 };
 
+/* Practice focus: limits the test to some frets, some strings, or natural notes. */
+
+const isNatural = (pc) => LETTER_PC.includes(pc);
+
+// to: null means "up to the end of the neck", so it follows the 12 frets / full neck setting.
+function focusRange() {
+  const last = fretCount();
+  const { from, to } = settings.focusFrets;
+  if (from > last) return { from: 0, to: last };
+  return { from, to: Math.min(to ?? last, last) };
+}
+const mutedStrings = () => settings.mutedStrings[settings.instrument] ?? [];
+
+function inFocus(cell) {
+  const { from, to } = focusRange();
+  const fret = Number(cell.dataset.f);
+  return fret >= from && fret <= to && !mutedStrings().includes(Number(cell.dataset.s));
+}
+
+// Every note the test may ask for, given the focus. s is only set when a string is part of the question.
+function possibleTargets() {
+  const found = new Map();
+  for (const cell of cells()) {
+    const pc = Number(cell.dataset.pc);
+    if (!inFocus(cell) || (settings.focusNotes === "natural" && !isNatural(pc))) continue;
+    const s = settings.testMode === "string" ? Number(cell.dataset.s) : null;
+    found.set(`${s}-${pc}`, { pc, s });
+  }
+  return [...found.values()];
+}
+
+function setInPlay(cell, inPlay) {
+  cell.disabled = !inPlay || !round;
+  cell.classList.toggle("off", !inPlay);
+}
+
+// The parts of the focus that differ from "everything", as { id, label }. The id keeps best times apart.
+function focusParts() {
+  const { from, to } = focusRange();
+  const strings = currentStrings();
+  const parts = [];
+  if (from > 0 || to < fretCount()) {
+    parts.push({ id: `f${from}to${to}`, label: from === to ? `fret ${from}` : `frets ${from} to ${to}` });
+  }
+  if (mutedStrings().length) {
+    const used = strings.map((_, s) => s).filter((s) => !mutedStrings().includes(s));
+    const names = used.map((s) => strings[s].label).join(", ");
+    parts.push({ id: `s${used.join("")}`, label: `${names} string${used.length > 1 ? "s" : ""}` });
+  }
+  if (settings.focusNotes === "natural") parts.push({ id: "natural", label: "natural notes" });
+  return parts;
+}
+
+function drawFocus() {
+  const { from, to } = focusRange();
+  const fretOptions = () => Array.from({ length: fretCount() + 1 }, (_, f) => new Option(f === 0 ? "0 (open)" : f, f));
+  $("focus-from").replaceChildren(...fretOptions());
+  $("focus-to").replaceChildren(...fretOptions());
+  $("focus-from").value = from;
+  $("focus-to").value = to;
+
+  const muted = mutedStrings();
+  const strings = currentStrings();
+  $("focus-strings").replaceChildren(
+    ...strings.map((string, s) => {
+      const button = element("button", "", {}, string.label);
+      const on = !muted.includes(s);
+      button.type = "button";
+      button.dataset.string = s;
+      button.setAttribute("aria-pressed", on);
+      button.disabled = on && muted.length === strings.length - 1; // keep at least one string
+      return button;
+    })
+  );
+  const summary = focusParts().map((p) => p.label).join(", ");
+  $("focus-summary").textContent = summary || "whole neck, all notes";
+  $("focus-reset").hidden = !summary;
+}
+
 let round = null; // the round in progress, or null
 
-const bestKey = () => [settings.instrument, settings.tuning, settings.frets, settings.testMode].join("-");
+const bestKey = () =>
+  [settings.instrument, settings.tuning, settings.frets, settings.testMode, ...focusParts().map((p) => p.id)].join("-");
 const formatTime = (ms) => {
   const seconds = ms / 1000;
   if (seconds < 60) return `${seconds.toFixed(1)}s`;
@@ -211,9 +294,14 @@ const elapsed = () => round.time + (round.accepting ? performance.now() - round.
 function drawTestIdle() {
   const test = TESTS[settings.testMode];
   const best = bests[bestKey()];
-  $("rules").textContent =
-    `${test.rule} ${test.notes} notes per round, and each miss adds 2 seconds. ` +
-    (best ? `Your best with this setup: ${formatTime(best)}.` : "No best time with this setup yet.");
+  const playable = possibleTargets().length > 0;
+  drawFocus();
+  for (const cell of cells()) setInPlay(cell, inFocus(cell));
+  $("start").disabled = !playable;
+  $("rules").textContent = playable
+    ? `${test.rule} ${test.notes} notes per round, and each miss adds 2 seconds. ` +
+      (best ? `Your best with this setup: ${formatTime(best)}.` : "No best time with this setup yet.")
+    : "There are no natural notes in this selection. Add frets or strings.";
 }
 
 function startRound() {
@@ -243,11 +331,10 @@ function showTestState() {
 function nextNote() {
   const strings = currentStrings();
   const previous = round.target;
-  let pc, s;
-  do {
-    pc = Math.floor(Math.random() * 12);
-    s = settings.testMode === "string" ? Math.floor(Math.random() * strings.length) : null;
-  } while (previous && previous.pc === pc);
+  const options = possibleTargets();
+  const fresh = options.filter((o) => !previous || o.pc !== previous.pc);
+  const pool = fresh.length ? fresh : options; // a tiny focus may hold only one note
+  const { pc, s } = pool[Math.floor(Math.random() * pool.length)];
 
   round.target = { pc, s };
   round.index++;
@@ -255,9 +342,7 @@ function nextNote() {
   round.remaining = 0;
   for (const cell of cells()) {
     cell.replaceChildren();
-    const inPlay = s === null || Number(cell.dataset.s) === s;
-    cell.disabled = !inPlay;
-    cell.classList.toggle("off", !inPlay);
+    setInPlay(cell, inFocus(cell) && (s === null || Number(cell.dataset.s) === s));
     if (isTarget(cell)) round.remaining++;
   }
 
@@ -271,6 +356,7 @@ function nextNote() {
 }
 
 const isTarget = (cell) =>
+  inFocus(cell) &&
   Number(cell.dataset.pc) === round.target.pc &&
   (round.target.s === null || Number(cell.dataset.s) === round.target.s);
 
@@ -406,6 +492,30 @@ function toggleMenu(open) {
   $("menu").textContent = open ? "Done" : "Options";
 }
 $("menu").addEventListener("click", () => toggleMenu(!document.body.classList.contains("menu-open")));
+$("focus-from").addEventListener("change", (event) => {
+  const from = Number(event.target.value);
+  const { to } = settings.focusFrets;
+  change("focusFrets", { from, to: to === null ? null : Math.max(from, to) });
+});
+$("focus-to").addEventListener("change", (event) => {
+  const to = Number(event.target.value);
+  change("focusFrets", { from: Math.min(focusRange().from, to), to: to === fretCount() ? null : to });
+});
+$("focus-strings").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-string]");
+  if (!button) return;
+  const s = Number(button.dataset.string);
+  const muted = mutedStrings();
+  const next = muted.includes(s) ? muted.filter((m) => m !== s) : [...muted, s];
+  change("mutedStrings", { ...settings.mutedStrings, [settings.instrument]: next });
+  $("focus-strings").children[s].focus({ preventScroll: true });
+});
+$("focus-reset").addEventListener("click", () => {
+  settings.focusNotes = "all";
+  settings.focusFrets = { from: 0, to: null };
+  change("mutedStrings", { ...settings.mutedStrings, [settings.instrument]: [] });
+  $("focus-toggle").focus({ preventScroll: true });
+});
 $("start").addEventListener("click", startRound);
 $("reveal").addEventListener("click", reveal);
 $("stop").addEventListener("click", () => {

@@ -64,6 +64,31 @@
           <button type="button" data-value="once">Find it once</button>
           <button type="button" data-value="string">On one string</button>
         </div>
+        <details class="focus">
+          <summary id="focus-toggle"><strong>Practice focus</strong> <span id="focus-summary"></span></summary>
+          <div class="focus-body">
+            <div class="focus-row">
+              <span class="focus-label">Notes</span>
+              <div class="seg" role="group" aria-label="Notes in the test" data-setting="focusNotes">
+                <button type="button" data-value="all">All notes</button>
+                <button type="button" data-value="natural">Natural only</button>
+              </div>
+            </div>
+            <div class="focus-row">
+              <span class="focus-label">Frets</span>
+              <div class="fret-range">
+                <select id="focus-from" aria-label="From fret"></select>
+                <span>to</span>
+                <select id="focus-to" aria-label="To fret"></select>
+              </div>
+            </div>
+            <div class="focus-row">
+              <span class="focus-label">Strings</span>
+              <div id="focus-strings" class="chips" role="group" aria-label="Strings in the test"></div>
+            </div>
+            <button type="button" id="focus-reset" class="link">Reset to the whole neck</button>
+          </div>
+        </details>
         <div id="result" class="result" role="status"></div>
         <div class="start-row">
           <button type="button" id="start" class="primary">Start round</button>
