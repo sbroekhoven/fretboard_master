@@ -15,6 +15,8 @@ You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or lef
 
 The app is in English and Dutch. It follows the language of the browser until you pick one yourself. All texts are in `lang.js`.
 
+Its sister app, [Powerchords](https://powerchords.sebassline.com), shows every powerchord on the neck.
+
 ## Running it
 
 Open `index.html` in a browser. There is nothing to install or build.

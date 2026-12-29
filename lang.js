@@ -61,6 +61,8 @@ const TEXTS = {
     streak: "Streak",
     reveal: "Show me",
     stop: "Stop",
+    sisterText: "Ready for chords?",
+    sisterLink: "See every powerchord on the neck",
     source: "Source on GitHub",
 
     decimal: ".",
@@ -157,6 +159,8 @@ const TEXTS = {
     streak: "Reeks",
     reveal: "Laat zien",
     stop: "Stop",
+    sisterText: "Toe aan akkoorden?",
+    sisterLink: "Bekijk alle powerchords op de hals",
     source: "Broncode op GitHub",
 
     decimal: ",",
