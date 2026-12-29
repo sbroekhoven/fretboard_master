@@ -342,7 +342,46 @@ function pickTarget(options) {
   return options.find((_, i) => (left -= weights[i]) < 0) ?? options.at(-1);
 }
 
+/* Progress: how much of the neck is solid, and how many days in a row a round was finished. */
+
+const SOLID = 0.7;
+const solidCount = () => cells().filter((cell) => skill[skillKey(cell)] >= SOLID).length;
+
+const days = load("fretboard.days", { last: "", count: 0 }); // last is a local date, like 2026-01-31
+
+function dateStamp(daysAgo = 0) {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+// Stamps sort like dates. A later one than today can happen after flying west, and still counts.
+const playedToday = () => days.last >= dateStamp();
+const daysInARow = () => (days.last >= dateStamp(1) ? days.count : 0);
+
+function recordDay() {
+  if (playedToday()) return;
+  days.count = daysInARow() + 1;
+  days.last = dateStamp();
+  save("fretboard.days", days);
+}
+
+function drawProgress() {
+  const solid = solidCount();
+  const total = cells().length;
+  // Rounded down, so 100% really is the whole neck, but the first spot already shows.
+  const percent = Math.max(solid ? 1 : 0, Math.floor((100 * solid) / total));
+  $("mastery-label").textContent = t("mastered", percent);
+  $("mastery-count").textContent = t("masteredCount", solid, total);
+  $("mastery-bar").max = total;
+  $("mastery-bar").value = solid;
+
+  const count = daysInARow();
+  $("days").textContent = count ? t("days", count) : "";
+  $("days-hint").textContent = t(playedToday() ? "daysDone" : count ? "daysKeep" : "daysStart");
+}
+
 function drawSkill() {
+  drawProgress();
   const show = settings.showSkill;
   let seen = 0;
   for (const cell of cells()) {
@@ -350,7 +389,7 @@ function drawSkill() {
     cell.replaceChildren();
     if (score === undefined) continue;
     seen++;
-    if (show) setDot(cell, sharpName(Number(cell.dataset.pc)), score < 0.4 ? "weak" : score < 0.7 ? "answer" : "good");
+    if (show) setDot(cell, sharpName(Number(cell.dataset.pc)), score < 0.4 ? "weak" : score < SOLID ? "answer" : "good");
   }
   $("skill-toggle").textContent = t(show ? "hideSkill" : "showSkill");
   $("skill-toggle").setAttribute("aria-expanded", show);
@@ -377,6 +416,7 @@ function drawTestIdle() {
 function startRound() {
   toggleMenu(false);
   round = { index: 0, time: 0, misses: 0, hits: 0, streak: 0, longest: 0, target: null, accepting: false };
+  round.solidBefore = solidCount();
   $("result").replaceChildren();
   showTestState();
   drawAnswers();
@@ -561,6 +601,8 @@ function finishNote(message, kind, pauseMs) {
 
 function finishRound() {
   const { time, hits, misses, longest } = round;
+  const gained = solidCount() - round.solidBefore;
+  recordDay();
   const previousBest = bests[bestKey()];
   const isBest = !previousBest || time < previousBest;
   if (isBest) {
@@ -573,6 +615,7 @@ function finishRound() {
     element("strong", "", {}, `${formatTime(time)}${isBest ? `, ${t("newBest")}` : ""}`),
     t("summary", accuracy, longest)
   );
+  if (gained > 0) $("result").append(element("p", "gained", {}, t("gained", gained)));
   drawNeck();
   drawTestIdle();
   $("start").textContent = t("again");

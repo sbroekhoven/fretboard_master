@@ -9,6 +9,8 @@ A practice focus limits the test to a range of frets, some of the strings, or na
 
 The test remembers how quickly you find each position and asks your weak spots more often. "Show weak spots" puts them on the neck.
 
+"Neck mastered" is the share of positions on the current neck that you find quickly. Finishing at least one round a day keeps your daily streak going. Both are saved in your browser.
+
 You can show 12 frets or the full neck (20 on bass, 22 on guitar), right- or left-handed. On a phone held upright the neck stands vertically, and the settings and key picker are behind the Options button.
 
 The app is in English and Dutch. It follows the language of the browser until you pick one yourself. All texts are in `lang.js`.

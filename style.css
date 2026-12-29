@@ -148,6 +148,27 @@ button {
 .start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .start-row p { max-width: 60ch; color: var(--muted); }
 .result:empty { display: none; }
+.gained { color: var(--emerald); font-weight: 500; }
+
+.progress { width: 100%; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 32px; }
+.progress strong { font-family: var(--heading); }
+.progress span { color: var(--muted); }
+.mastery { flex: 0 1 420px; }
+.mastery p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.mastery progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+.mastery progress::-webkit-progress-bar { background: var(--border); }
+.mastery progress::-webkit-progress-value { background: var(--emerald); }
+.mastery progress::-moz-progress-bar { background: var(--emerald); }
 
 .focus { width: 100%; }
 .focus summary { cursor: pointer; padding: 6px 0; }
@@ -354,6 +375,7 @@ button.cell:disabled { cursor: default; }
   .panel { padding: 12px; }
   .roots { grid-template-columns: repeat(6, minmax(0, 1fr)); flex-basis: 100%; }
   .key-row .seg, #test-idle > .seg { width: 100%; }
+  .mastery { flex-basis: 100%; }
   #test-idle > .seg { display: grid; grid-template-columns: 1fr 1fr; }
   .answers:not(.naturals) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scale-notes { gap: 4px 12px; }

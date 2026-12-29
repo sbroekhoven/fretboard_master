@@ -63,6 +63,13 @@
 
     <section id="test" class="panel" aria-label="Test" data-t-label="test" hidden>
       <div id="test-idle">
+        <div class="progress">
+          <div class="mastery">
+            <p><strong id="mastery-label"></strong> <span id="mastery-count"></span></p>
+            <progress id="mastery-bar" value="0" max="1" aria-labelledby="mastery-label"></progress>
+          </div>
+          <p><strong id="days"></strong> <span id="days-hint"></span></p>
+        </div>
         <div class="seg" role="group" aria-label="Test style" data-t-label="testStyle" data-setting="testMode">
           <button type="button" data-value="every" data-t="every">Every position</button>
           <button type="button" data-value="once" data-t="once">Find it once</button>
